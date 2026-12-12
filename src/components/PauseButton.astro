@@ -1,0 +1,14 @@
+---
+// Markup only. The component that owns the animation wires up the click (see lib/pause.ts).
+interface Props {
+  /** What the button controls, e.g. "background animation". */
+  label: string;
+}
+---
+
+<button class="pause-btn" type="button" data-playing="true" aria-label={`Pause ${Astro.props.label}`}>
+  <svg class="icon-pause" viewBox="0 0 12 12" aria-hidden="true">
+    <rect x="1.5" width="3" height="12"></rect><rect x="7.5" width="3" height="12"></rect>
+  </svg>
+  <svg class="icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 0 12 6l-9.5 6z"></path></svg>
+</button>

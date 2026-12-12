@@ -1,0 +1,29 @@
+---
+// Inline citation: <Cite id="shannon1948" /> renders "[n]", linking to entry n of the
+// post's `references` frontmatter. The reference list itself is rendered by layouts/Post.astro.
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const number = (Astro.locals.post?.references ?? []).findIndex((ref) => ref.id === id) + 1;
+if (!number) {
+  throw new Error(`<Cite id="${id}" />: no entry with that id in this post's "references" frontmatter.`);
+}
+---
+
+<a class="cite" href={`#ref-${id}`} aria-label={`Reference ${number}`}>[{number}]</a>
+
+<style>
+  .cite {
+    font-family: var(--sans);
+    font-size: 0.8em;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .cite:hover {
+    text-decoration: underline;
+  }
+</style>

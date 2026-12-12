@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kavyabs123.github.io/aporia-labs/sitemap-index.xml

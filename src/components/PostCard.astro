@@ -1,0 +1,93 @@
+---
+import { formatDate, postUrl, type Post } from '../lib/posts';
+import Cover from './Cover.astro';
+
+interface Props {
+  post: Post;
+  /** Larger treatment for the newest post. */
+  featured?: boolean;
+}
+
+const { post, featured = false } = Astro.props;
+const { title, date, description, tags, draft } = post.data;
+---
+
+<article class:list={['card', { featured }]}>
+  <a class="card-cover" href={postUrl(post)} tabindex="-1" aria-hidden="true">
+    <Cover post={post} sizes={featured ? '(min-width: 720px) 680px, 100vw' : '(min-width: 720px) 176px, 28vw'} eager={featured} />
+  </a>
+  <div>
+    <h2><a href={postUrl(post)}>{title}</a></h2>
+    <p class="meta">
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      {draft && <span> · Draft</span>}
+    </p>
+    <p class="description">{description}</p>
+    {
+      tags.length > 0 && (
+        <ul class="tags meta">
+          {tags.map((tag) => (
+            <li>{tag}</li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .card {
+    display: grid;
+    grid-template-columns: clamp(5.5rem, 28%, 11rem) 1fr;
+    gap: 1.25rem;
+    padding-block: 1.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .featured {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.125rem;
+  }
+
+  .featured h2 {
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 1.875rem);
+  }
+
+  h2 a {
+    text-decoration: none;
+  }
+
+  .description {
+    margin: 0.4rem 0 0.6rem;
+    font-size: 0.95em;
+    line-height: 1.5;
+  }
+
+  .featured .description {
+    font-size: 1em;
+  }
+
+  .meta {
+    margin: 0;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.05rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+</style>

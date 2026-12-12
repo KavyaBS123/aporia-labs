@@ -1,0 +1,25 @@
+---
+// The blog index: every post, newest first, with the newest one featured.
+import Base from '../layouts/Base.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPosts } from '../lib/posts';
+
+const posts = await getPosts();
+---
+
+<Base title="Notes" description="Every note from Aporia Labs, newest first.">
+  <div class="column">
+    <h1>Notes</h1>
+    {posts.map((post, i) => <PostCard post={post} featured={i === 0} />)}
+    {posts.length === 0 && <p>Nothing here yet.</p>}
+  </div>
+</Base>
+
+<style>
+  h1 {
+    margin: clamp(2rem, 7vw, 4.5rem) 0 clamp(1.75rem, 5vw, 3rem);
+    font-size: clamp(1.875rem, 1.3rem + 2.6vw, 2.75rem);
+    letter-spacing: -0.025em;
+    text-align: center;
+  }
+</style>

@@ -1,0 +1,53 @@
+---
+// A numbered note: <Sidenote>text</Sidenote>, written inline where its marker should go.
+// It sits in the right margin on wide screens and inline below its sentence on small ones.
+// Numbering is done with CSS counters (reset on .prose in layouts/Post.astro).
+---
+
+<span class="sidenote">
+  <span class="mark" aria-hidden="true"></span>
+  <span class="note meta" role="note"><slot /></span>
+</span>
+
+<style>
+  .sidenote {
+    counter-increment: sidenote;
+  }
+
+  .mark::before,
+  .note::before {
+    content: counter(sidenote);
+    font-family: var(--sans);
+    font-size: 0.7em;
+    font-weight: 600;
+    color: var(--accent);
+    vertical-align: super;
+    line-height: 0;
+  }
+
+  .mark::before {
+    margin-left: 0.1em;
+  }
+
+  .note::before {
+    margin-right: 0.3em;
+  }
+
+  .note {
+    display: block;
+    margin: 0.75rem 0;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--line);
+  }
+
+  @media (min-width: 1200px) {
+    .note {
+      float: right;
+      clear: right;
+      width: 13rem;
+      margin: 0.2rem -15rem 1rem 0;
+      padding: 0;
+      border: 0;
+    }
+  }
+</style>

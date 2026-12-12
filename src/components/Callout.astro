@@ -1,0 +1,48 @@
+---
+// A boxed aside. <Callout type="failed">...</Callout> is for results that did not work out.
+interface Props {
+  type?: 'note' | 'warning' | 'failed';
+  /** Overrides the default label for the type. */
+  title?: string;
+}
+
+const labels = { note: 'Note', warning: 'Caution', failed: 'What failed' };
+const { type = 'note', title = labels[type] } = Astro.props;
+---
+
+<aside class:list={['callout', type]}>
+  <p class="meta">{title}</p>
+  <slot />
+</aside>
+
+<style>
+  .callout {
+    clear: both;
+    margin-block: 1.75rem;
+    padding: 1rem 1.25rem;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    background: var(--surface);
+    font-size: 0.95em;
+  }
+
+  .warning {
+    border-left-color: #b98a2f;
+  }
+
+  .failed {
+    border-left-color: #b0564b;
+  }
+
+  .meta {
+    margin: 0 0 0.35rem;
+    color: var(--text);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .callout > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>

@@ -1,0 +1,97 @@
+---
+// A figure with a caption. Pass an image or video as `src`, or put anything
+// (an inline SVG, a component) inside the tag.
+//
+//   <Figure src={chart} alt="..." caption="..." />        imported image, optimized
+//   <Figure src="/clip.mp4" alt="..." caption="..." />    video from public/, gets a pause button
+//   <Figure caption="..." pausable><MyDiagram /></Figure>  inline SVG with CSS or SMIL animation
+import { Image } from 'astro:assets';
+import PauseButton from './PauseButton.astro';
+
+import { withBase } from '../lib/url';
+
+interface Props {
+  /** An imported image, or the path of an image or video in public/. */
+  src?: ImageMetadata | string;
+  alt?: string;
+  caption?: string;
+  /** Break out wider than the reading column. */
+  wide?: boolean;
+  /** Show a pause button. On by default for video. */
+  pausable?: boolean;
+  /** Pixel size of a `src` given as a path; reserves space so the page does not shift. */
+  width?: number;
+  height?: number;
+}
+
+const { alt = '', caption, wide = false, width, height } = Astro.props;
+const src = typeof Astro.props.src === 'string' && Astro.props.src.startsWith('/') ? withBase(Astro.props.src) : Astro.props.src;
+const isVideo = typeof src === 'string' && /\.(mp4|webm|mov)$/i.test(src);
+const pausable = Astro.props.pausable ?? isVideo;
+---
+
+<figure class:list={['figure', { wide }]}>
+  <div class="media">
+    {
+      isVideo ? (
+        <video src={src} aria-label={alt} width={width} height={height} autoplay muted loop playsinline />
+      ) : typeof src === 'string' ? (
+        <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+      ) : src ? (
+        <Image src={src} alt={alt} widths={[480, 900, 1360, 1800]} sizes="(min-width: 940px) 900px, 100vw" />
+      ) : (
+        <slot />
+      )
+    }
+    {pausable && <PauseButton label="animation" />}
+  </div>
+  {caption && <figcaption class="meta">{caption}</figcaption>}
+</figure>
+
+<style>
+  .figure {
+    clear: both;
+    margin-block: 2.25rem;
+  }
+
+  .media {
+    position: relative;
+  }
+
+  .media > :global(:is(img, video, svg)) {
+    width: 100%;
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+  }
+
+  /* Paused: freeze CSS animations inside the figure. */
+  .figure[data-paused] .media :global(*) {
+    animation-play-state: paused !important;
+  }
+</style>
+
+<script>
+  import { setPlaying } from '../lib/pause';
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const figure of document.querySelectorAll<HTMLElement>('.figure')) {
+    const button = figure.querySelector('.pause-btn');
+    const video = figure.querySelector('video');
+    if (!button && !video) continue;
+
+    const setFigurePlaying = (playing: boolean) => {
+      figure.toggleAttribute('data-paused', !playing);
+      if (video) playing ? video.play() : video.pause();
+      for (const svg of figure.querySelectorAll<SVGSVGElement>('.media > svg')) {
+        playing ? svg.unpauseAnimations() : svg.pauseAnimations(); // SMIL
+      }
+      if (button) setPlaying(button, playing);
+    };
+
+    if (reducedMotion) setFigurePlaying(false);
+    button?.addEventListener('click', () => setFigurePlaying(figure.hasAttribute('data-paused')));
+  }
+</script>

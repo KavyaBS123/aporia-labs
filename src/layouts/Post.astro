@@ -1,0 +1,258 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import { site } from '../config';
+import { formatDate, generatedCover, postUrl, type Post } from '../lib/posts';
+import { withBase } from '../lib/url';
+import Base from './Base.astro';
+import Cover from '../components/Cover.astro';
+import Callout from '../components/Callout.astro';
+import Cite from '../components/Cite.astro';
+import CiteThis from '../components/CiteThis.astro';
+import Figure from '../components/Figure.astro';
+import Sidenote from '../components/Sidenote.astro';
+import Widget from '../components/Widget.astro';
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+}
+
+const { post, newer, older } = Astro.props;
+const { title, date, description, cover, references } = post.data;
+
+// Cite and CiteThis read the current post from here, so MDX needs no props for them.
+Astro.locals.post = { id: post.id, title, date, references, url: new URL(postUrl(post), Astro.site).href };
+
+const { Content, headings } = await render(post);
+const sections = headings.filter((heading) => heading.depth === 2);
+if (references.length > 0) sections.push({ depth: 2, slug: 'references', text: 'References' });
+
+// Social preview: the cover as a 1200x630 JPEG, or the generated cover.
+const preview =
+  cover && cover.format !== 'svg'
+    ? (await getImage({ src: cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' })).src
+    : generatedCover(post.id);
+---
+
+<Base title={title} description={description} image={preview} published={date}>
+  <article>
+    <header class="post-header column">
+      <h1>{title}</h1>
+      <p class="meta">
+        <a href={withBase('/')}>{site.title}</a>
+        <span aria-hidden="true">·</span>
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      </p>
+    </header>
+
+    <figure class="post-cover">
+      <Cover post={post} sizes="(min-width: 940px) 900px, 100vw" eager />
+    </figure>
+
+    <div class="post-body">
+      {
+        sections.length > 1 && (
+          <nav class="toc meta" aria-label="Contents">
+            <p>Contents</p>
+            <ol>
+              {sections.map((heading) => (
+                <li>
+                  <a href={`#${heading.slug}`}>{heading.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+
+      <div class="prose">
+        <!-- These components are available in every post without an import. -->
+        <Content components={{ Callout, Cite, CiteThis, Figure, Sidenote, Widget }} />
+
+        {
+          references.length > 0 && (
+            <section class="references">
+              <h2 id="references">References</h2>
+              <ol>
+                {references.map((ref) => (
+                  <li id={`ref-${ref.id}`}>
+                    {ref.text} {ref.url && <a href={ref.url}>Link</a>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+      </div>
+    </div>
+
+    <nav class="post-nav column meta" aria-label="More notes">
+      {
+        older && (
+          <a class="older" href={postUrl(older)}>
+            <span>← Older</span>
+            <strong>{older.data.title}</strong>
+          </a>
+        )
+      }
+      {
+        newer && (
+          <a class="newer" href={postUrl(newer)}>
+            <span>Newer →</span>
+            <strong>{newer.data.title}</strong>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .post-header {
+    padding-block: clamp(2rem, 7vw, 4.5rem) clamp(1.75rem, 5vw, 3rem);
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.875rem, 1.3rem + 2.6vw, 2.75rem);
+    letter-spacing: -0.025em;
+  }
+
+  .post-header .meta {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  /* Three columns: margin, reading column, margin. The margins hold the TOC and sidenotes. */
+  .post-body {
+    display: grid;
+    grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, var(--col)) minmax(var(--gutter), 1fr);
+  }
+
+  .toc,
+  .prose {
+    grid-column: 2;
+  }
+
+  .prose {
+    counter-reset: sidenote;
+  }
+
+  .post-cover {
+    width: min(var(--wide), 100% - 2 * var(--gutter));
+    margin: 0 auto 2.5rem;
+  }
+
+  .toc {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toc p {
+    margin: 0 0 0.4rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .toc ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc a {
+    display: block;
+    padding-block: 0.2rem;
+    text-decoration: none;
+  }
+
+  .toc a.active {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* On wide screens the TOC sticks in the left margin. */
+  @media (min-width: 1320px) {
+    .toc {
+      grid-area: 1 / 1;
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+      width: 11rem;
+      margin: 0 0 0 1.5rem;
+      padding: 0;
+      border: 0;
+    }
+
+    .prose {
+      grid-row: 1;
+    }
+  }
+
+  .references {
+    margin-top: 3rem;
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .references li {
+    scroll-margin-top: 1.5rem;
+  }
+
+  .references li:target {
+    background: var(--surface);
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .post-nav a {
+    display: grid;
+    gap: 0.2rem;
+    text-decoration: none;
+  }
+
+  .post-nav strong {
+    color: var(--text);
+    font-size: 0.9375rem;
+  }
+
+  .newer {
+    grid-column: 2;
+    text-align: right;
+  }
+</style>
+
+<script>
+  // Highlight the TOC entry for the section being read: the last heading above the top of the viewport.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+
+  function highlight() {
+    let current = -1;
+    headings.forEach((heading, i) => {
+      if (heading && heading.getBoundingClientRect().top < 120) current = i;
+    });
+    links.forEach((link, i) => link.classList.toggle('active', i === current));
+  }
+
+  if (links.length) {
+    document.addEventListener('scroll', highlight, { passive: true });
+    highlight();
+  }
+</script>

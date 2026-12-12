@@ -1,0 +1,244 @@
+/* Tokens ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light; /* the site is light-only */
+  --bg: #ffffff;
+  --text: #16181a;
+  --muted: #666b70;
+  --line: #e4e4e0;
+  --surface: #f6f6f3;
+  --accent: #476b7b;
+
+  --serif: var(--font-serif), Georgia, serif;
+  --wordmark: var(--font-wordmark), Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --col: 680px; /* reading column */
+  --wide: 900px; /* breakout figures */
+  --gutter: 1.25rem;
+}
+
+/* Base -------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--sans);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+img,
+video,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+figure {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.column {
+  width: min(var(--col), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+/* Small sans-serif text for dates, tags, captions and other UI. */
+.meta {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Round pause/play button, shared by the hero and figures. */
+.pause-btn {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.pause-btn svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}
+
+.pause-btn[data-playing='true'] .icon-play,
+.pause-btn[data-playing='false'] .icon-pause {
+  display: none;
+}
+
+html:not(.js) .pause-btn {
+  display: none;
+}
+
+/* Prose (post bodies and the About text) ---------------------------------- */
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h2 {
+  margin: 2.5em 0 0.6em;
+  font-size: 1.4rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.prose h3 {
+  margin: 2em 0 0.5em;
+  font-size: 1.125rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 1.2em;
+}
+
+.prose li + li {
+  margin-top: 0.3em;
+}
+
+.prose blockquote {
+  margin: 1.5em 0;
+  padding-left: 1.1em;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prose hr {
+  margin: 2.5em auto;
+  width: 4rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose :not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+
+.prose pre {
+  margin: 1.5em 0;
+  padding: 1em 1.1em;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface) !important;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.prose table {
+  width: 100%;
+  margin: 1.5em 0;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+}
+
+.prose th,
+.prose td {
+  padding: 0.5em 0.75em;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Display math scrolls sideways instead of overflowing on small screens. */
+.prose .katex-display {
+  margin: 1.5em 0;
+  padding: 0.25em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose .katex {
+  font-size: 1.05em;
+}
+
+/* Anything marked .wide breaks out of the reading column, centered on it. */
+.prose .wide {
+  --w: min(var(--wide), 100vw - 2 * var(--gutter));
+  width: var(--w);
+  max-width: none;
+  margin-inline: calc((100% - var(--w)) / 2);
+}

@@ -1,0 +1,110 @@
+---
+title: Resolving an image, one color at a time
+date: 2026-11-14
+description: 'How the animation on the home page works: median-cut palettes and Floyd–Steinberg dithering, including the part that did not work.'
+tags: [quantization, dithering, sample]
+references:
+  - id: oord2017
+    text: 'van den Oord, A., Vinyals, O., & Kavukcuoglu, K. (2017). Neural discrete representation learning. Advances in Neural Information Processing Systems 30.'
+    url: https://arxiv.org/abs/1711.00937
+  - id: heckbert1982
+    text: 'Heckbert, P. (1982). Color image quantization for frame buffer display. ACM SIGGRAPH Computer Graphics, 16(3), 297–307.'
+    url: https://doi.org/10.1145/965145.801294
+  - id: floyd1976
+    text: 'Floyd, R. W., & Steinberg, L. (1976). An adaptive algorithm for spatial greyscale. Proceedings of the Society for Information Display, 17(2), 75–77.'
+---
+
+import DiffusionKernel from '../../components/demos/DiffusionKernel.astro';
+import QuantizeDemo from '../../components/demos/QuantizeDemo.astro';
+import { withBase } from '../../lib/url';
+
+This is the sample post that ships with the site. It explains the animation on the home page, and along the way it uses every building block a post can use: math, code, a figure, sidenotes, citations, callouts, an interactive widget, and a BibTeX block. Replace it with your own.
+
+The animation shows one small image, about 160 by 90 pixels, redrawn with a palette of 2 colors, then 4, 8, 16, 64 and 256. With 2 colors you see blobs. By 256 you see the whole scene. The code that does this is about a hundred lines, in `src/lib/quantize.ts`.
+
+## Fewer colors
+
+Quantizing an image means choosing a small palette $P$ of $K$ colors and replacing every pixel $p$ with its nearest palette entry:
+
+$$
+Q(p) = \operatorname*{arg\,min}_{c \in P} \lVert p - c \rVert^2
+$$
+
+A pixel of the original takes 24 bits. A pixel of the quantized image is an index into the palette, which takes $\log_2 K$ bits.
+
+| Colors $K$      | 2   | 4   | 8   | 16  | 64  | 256 |
+| --------------- | --- | --- | --- | --- | --- | --- |
+| Bits per pixel  | 1   | 2   | 3   | 4   | 6   | 8   |
+
+The same operation, nearest entry in a codebook, is how VQ-VAE turns continuous latents into discrete tokens <Cite id="oord2017" />. There the codebook is learned; here it is computed from the image.
+
+## Choosing the palette
+
+The palette comes from median cut <Cite id="heckbert1982" />. Put every pixel in one box in RGB space. Find the box whose pixels are most spread out along some channel, sort its pixels along that channel, and split it at the median. Repeat until there are $K$ boxes. Each box contributes one palette color: the mean of its pixels.<Sidenote>The palette is recomputed from scratch for each level. The 4-color palette does not contain the 2-color one.</Sidenote>
+
+## Diffusing the error
+
+Nearest-color rounding alone gives flat bands. Floyd–Steinberg dithering <Cite id="floyd1976" /> fixes that by keeping track of the rounding error $e = p - Q(p)$ at each pixel and adding it to the neighbors that have not been visited yet, in these proportions:
+
+$$
+\frac{1}{16}
+\begin{bmatrix}
+\cdot & \ast & 7 \\
+3 & 5 & 1
+\end{bmatrix}
+$$
+
+The star is the current pixel. The weights sum to one, so away from the image edges no error is lost: a region's average color survives even when no single pixel has that color.
+
+<Figure caption="Where one pixel's error goes. Pixels are visited left to right, top to bottom, so every target is still unvisited." pausable>
+  <DiffusionKernel />
+</Figure>
+
+In code, the diffusion step is a few lines per color channel:
+
+```ts
+for (let c = 0; c < 3; c++) {
+  const err = work[i + c] - nearest[c];
+  if (x + 1 < w) work[i + 4 + c] += (err * 7) / 16;
+  if (y + 1 < h) {
+    const below = i + w * 4 + c;
+    if (x > 0) work[below - 4] += (err * 3) / 16;
+    work[below] += (err * 5) / 16;
+    if (x + 1 < w) work[below + 4] += err / 16;
+  }
+}
+```
+
+<Callout title="Scan order">
+  This scans every row left to right. A common variant, serpentine scanning, reverses direction on alternate rows to
+  hide the diagonal texture that plain scanning produces. It is not used here.
+</Callout>
+
+## Try it
+
+<Widget caption="The same quantizer as the hero, on a daytime landscape. Turn dithering off to see the bands it hides.">
+  <QuantizeDemo />
+  <img
+    slot="fallback"
+    class="pixelated"
+    src={withBase('/og/default.png')}
+    alt="A landscape of sky, hills and water, dithered down to 8 colors."
+    width="1200"
+    height="630"
+  />
+</Widget>
+
+## What failed
+
+<Callout type="failed">
+  At 2 colors the dithering mostly disappears, and large areas come out flat. The cause is the palette. Median cut
+  returns the mean of each half of the pixels, so about half the pixels in each box are more extreme than their
+  palette color. Their error never changes sign, so it piles up on the neighbors and pushes them further the same way,
+  and nothing ever flips to the other color. Dithering only shows in the band between the two means.
+</Callout>
+
+A palette built from the extremes of the image instead of the means should dither over more of it. That is untested, and the palette is left as is, because the blobs resolving into detail are the point of the animation.
+
+## Cite this note
+
+<CiteThis />

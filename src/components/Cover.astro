@@ -1,0 +1,49 @@
+---
+// A post's cover image, or its generated cover if the post has none.
+import { Image } from 'astro:assets';
+import { generatedCover, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  /** The `sizes` attribute: how wide the image is displayed. */
+  sizes: string;
+  /** Load immediately instead of lazily. Use for covers at the top of a page. */
+  eager?: boolean;
+}
+
+const { post, sizes, eager = false } = Astro.props;
+const loading = eager ? 'eager' : 'lazy';
+---
+
+{
+  post.data.cover ? (
+    <Image
+      class="cover"
+      src={post.data.cover}
+      alt=""
+      widths={[240, 480, 900, 1360, 1800]}
+      sizes={sizes}
+      loading={loading}
+      fetchpriority={eager ? 'high' : undefined}
+    />
+  ) : (
+    <img
+      class="cover pixelated"
+      src={generatedCover(post.id)}
+      alt=""
+      width="1200"
+      height="630"
+      loading={loading}
+      decoding="async"
+    />
+  )
+}
+
+<style>
+  .cover {
+    width: 100%;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    background: var(--surface);
+  }
+</style>

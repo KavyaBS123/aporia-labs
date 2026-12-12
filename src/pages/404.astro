@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base title="Not found" description="This page does not exist.">
+  <div class="column prose">
+    <h1>Aporia.</h1>
+    <p>An impasse: there is nothing at this address. <a href={withBase('/notes/')}>Back to the notes.</a></p>
+  </div>
+</Base>
+
+<style>
+  .column {
+    padding-block: 20vh;
+  }
+</style>

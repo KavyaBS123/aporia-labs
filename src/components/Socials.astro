@@ -1,0 +1,32 @@
+---
+import { site } from '../config';
+import { withBase } from '../lib/url';
+---
+
+<ul class="socials meta">
+  {
+    site.socials.map(({ label, href }) => (
+      <li>
+        <a href={href.startsWith('/') ? withBase(href) : href} rel={href.startsWith('http') ? 'me noopener' : undefined}>
+          {label}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-block;
+    padding-block: 0.25rem;
+  }
+</style>

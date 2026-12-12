@@ -1,0 +1,320 @@
+---
+import { site } from '../config';
+import { withBase } from '../lib/url';
+import PauseButton from './PauseButton.astro';
+---
+
+<section class="hero" data-scene={site.heroImage ? 'image' : site.heroScene}>
+  <canvas class="hero-canvas" data-image={site.heroImage && withBase(site.heroImage)} data-scene={site.heroScene} aria-hidden="true"></canvas>
+  <div class="hero-title">
+    <h1>{site.title}</h1>
+    <p>{site.tagline}</p>
+  </div>
+  <a class="scroll-cue" href="#about" aria-label="Scroll to About">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"></path></svg>
+  </a>
+  <PauseButton label="background animation" />
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .hero-title {
+    position: relative;
+    margin: var(--gutter);
+    padding: clamp(1.25rem, 4vw, 2rem) clamp(1.5rem, 6vw, 3rem);
+    background: var(--bg);
+    text-align: center;
+  }
+
+  /* On the built-in scenes the wordmark sits directly on the picture. Behind it is a soft patch
+     of the scene's own background color, which keeps it readable while the picture is still noise. */
+  .hero:not([data-scene='image']) .hero-title {
+    padding: clamp(2rem, 5vw, 3.25rem) clamp(2.5rem, 8vw, 5rem);
+    background: radial-gradient(closest-side, var(--patch) 55%, transparent);
+    color: var(--ink);
+  }
+
+  .hero[data-scene='desk'] {
+    --patch: #f3ebdc;
+    --ink: var(--text);
+    --ink-muted: #6a6257;
+  }
+
+  .hero[data-scene='landscape'] {
+    --patch: #eef1ee;
+    --ink: var(--text);
+    --ink-muted: #5d6468;
+  }
+
+  .hero[data-scene='orion'] {
+    --patch: #0a0f24;
+    --ink: #f4f1e8;
+    --ink-muted: #b9bfd4;
+  }
+
+  /* The desk scene has its subject on the right, so on wide screens the wordmark moves to the left. */
+  @media (min-width: 900px) and (orientation: landscape) {
+    .hero[data-scene='desk'] {
+      justify-items: start;
+    }
+
+    .hero[data-scene='desk'] .hero-title {
+      margin-left: 2vw;
+    }
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--wordmark);
+    font-size: clamp(2.5rem, 1.3rem + 5.5vw, 4.5rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    font-style: italic;
+    color: var(--ink-muted, var(--muted));
+  }
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: -1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  .scroll-cue svg {
+    width: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-cue svg {
+      animation: bob 2.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes bob {
+    50% {
+      transform: translateY(3px);
+    }
+  }
+</style>
+
+<script>
+  // The hero animation. A grid of cells, about 160 along the screen's longer side, shows the
+  // scene reduced to 2, 4, 8 ... 256 colors. Each step up spreads outward from the scene's
+  // subject; the picture resolves quickly, holds at full color, then falls back to 2 colors.
+  // Scenes with several frames (the desk) also play as a short loop the whole time.
+  import { desk, DESK_FRAMES } from '../lib/desk';
+  import { landscape } from '../lib/landscape';
+  import { orion } from '../lib/orion';
+  import { applyPalette, medianCut } from '../lib/quantize';
+  import { setPlaying } from '../lib/pause';
+
+  const LEVELS = [2, 4, 8, 16, 64, 256];
+  const CYCLE = 12_000; // ms for 2 -> 256 -> 2 colors
+  const RISE = 0.36; // fractions of the cycle spent resolving, then holding at full color;
+  const HOLD = 0.5; // the rest is the fall back to 2 colors
+  const FPS = 6; // frame rate of an animated scene
+  const SEED = 2; // which variation of the procedural scene to draw
+
+  // `long` is the number of cells along the screen's longer side, on wide and on tall screens.
+  // `focus` is where the scene's subject is, as fractions of the width and height.
+  const scenes = {
+    desk: { render: desk, frames: DESK_FRAMES, long: { wide: 128, tall: 160 }, focus: { wide: [0.82, 0.55], tall: [0.6, 0.72] } },
+    orion: { render: orion, frames: 1, long: { wide: 160, tall: 160 }, focus: { wide: [0.76, 0.5], tall: [0.5, 0.28] } },
+    landscape: { render: landscape, frames: 1, long: { wide: 160, tall: 160 }, focus: { wide: [0.5, 0.3], tall: [0.5, 0.3] } },
+  };
+
+  const hero = document.querySelector<HTMLElement>('.hero')!;
+  const canvas = hero.querySelector<HTMLCanvasElement>('.hero-canvas')!;
+  const button = hero.querySelector<HTMLButtonElement>('.pause-btn')!;
+  const ctx = canvas.getContext('2d')!;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scene = scenes[canvas.dataset.scene as keyof typeof scenes] ?? scenes.desk;
+
+  // Cells are composed on a small offscreen canvas, then scaled up without smoothing.
+  const cells = document.createElement('canvas');
+  const cellCtx = cells.getContext('2d', { willReadFrequently: true })!;
+  let W = 0; // grid size in cells and the size of a cell in device pixels, set by reset()
+  let H = 0;
+  let cellSize = 1;
+  let frame: ImageData;
+  let frameCells: Uint32Array; // one 32-bit RGBA value per cell
+  let thresholds: Float32Array; // a cell switches level once the transition's progress passes its threshold (0 to 1)
+
+  // Everything below is filled in on first use and thrown away by reset().
+  let image: Uint8ClampedArray | undefined; // a custom hero image, if one is configured
+  let ready = false;
+  let sources: Uint8ClampedArray[] = []; // the scene, per animation frame
+  let palettes: number[][][] = []; // per color level
+  let quantized = new Map<number, Uint32Array>(); // per (level, animation frame)
+
+  async function loadImage() {
+    const src = canvas.dataset.image;
+    if (!src) return;
+    try {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const scale = Math.max(W / img.width, H / img.height); // crop to cover the grid
+      const [w, h] = [img.width * scale, img.height * scale];
+      cellCtx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      return cellCtx.getImageData(0, 0, W, H).data;
+    } catch {
+      console.warn(`Hero image ${src} failed to load; using the procedural scene.`);
+    }
+  }
+
+  const frameCount = () => (image ? 1 : scene.frames);
+  const source = (f: number) => (sources[f] ??= image ?? scene.render(W, H, { seed: SEED, frame: f }));
+
+  /** Animation frame `f` at color level `i`. Every frame of a level shares one palette, so it does not flicker. */
+  function level(i: number, f: number) {
+    const key = i * frameCount() + f;
+    let cellsAtLevel = quantized.get(key);
+    if (!cellsAtLevel) {
+      const palette = (palettes[i] ??= medianCut(source(0), LEVELS[i]));
+      cellsAtLevel = new Uint32Array(applyPalette(source(f), W, H, palette).buffer);
+      quantized.set(key, cellsAtLevel);
+    }
+    return cellsAtLevel;
+  }
+
+  /** Where the animation is at `elapsed` ms: 0 = fewest colors, LEVELS.length - 1 = most. */
+  function position(elapsed: number) {
+    const t = (elapsed % CYCLE) / CYCLE;
+    const top = LEVELS.length - 1;
+    if (t < RISE) return top * (1 - (1 - t / RISE) ** 2); // fast through the coarse levels, slower into detail
+    if (t < RISE + HOLD) return top;
+    const fall = (t - RISE - HOLD) / (1 - RISE - HOLD);
+    return top * (1 + Math.cos(Math.PI * fall)) / 2;
+  }
+
+  function draw() {
+    if (!ready) return;
+    const pos = position(elapsed);
+    const i = Math.min(Math.floor(pos), LEVELS.length - 2);
+    const progress = pos - i;
+    const f = Math.floor((elapsed / 1000) * FPS) % frameCount();
+    const from = level(i, f);
+    const to = progress > 0 ? level(i + 1, f) : from;
+    for (let c = 0; c < frameCells.length; c++) {
+      frameCells[c] = thresholds[c] < progress ? to[c] : from[c];
+    }
+    cellCtx.putImageData(frame, 0, 0);
+
+    // Every cell is a whole number of device pixels; the grid is centered and covers the canvas.
+    const x = Math.round((canvas.width - W * cellSize) / 2);
+    const y = Math.round((canvas.height - H * cellSize) / 2);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cells, x, y, W * cellSize, H * cellSize);
+  }
+
+  // Playback. The clock only advances while the animation is playing, on screen, and in a visible tab.
+  // With reduced motion it starts paused on a static mid-quantization frame (8 colors).
+  let elapsed = reducedMotion ? CYCLE * RISE * (1 - Math.sqrt(0.6)) : 0;
+  let playing = !reducedMotion;
+  let onscreen = true;
+  let last = 0;
+  let raf = 0;
+
+  function tick(now: number) {
+    elapsed += Math.max(0, now - last);
+    last = now;
+    draw();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function sync() {
+    cancelAnimationFrame(raf);
+    if (playing && onscreen && !document.hidden) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  /** Fit the grid to the canvas, then start over with an empty cache. */
+  async function reset() {
+    const shape = canvas.width >= canvas.height ? 'wide' : 'tall';
+    cellSize = Math.ceil(Math.max(canvas.width, canvas.height) / scene.long[shape]);
+    W = Math.ceil(canvas.width / cellSize);
+    H = Math.ceil(canvas.height / cellSize);
+    cells.width = W;
+    cells.height = H;
+    frame = cellCtx.createImageData(W, H);
+    frameCells = new Uint32Array(frame.data.buffer);
+    // Thresholds grow with distance from the scene's subject, so each step spreads outward from it.
+    // The random part breaks the edge of the wave into scattered cells.
+    const [fx, fy] = scene.focus[shape];
+    const reach = Math.hypot(Math.max(fx, 1 - fx) * W, Math.max(fy, 1 - fy) * H);
+    thresholds = Float32Array.from({ length: W * H }, (_, c) => {
+      const distance = Math.hypot((c % W) - fx * W, Math.floor(c / W) - fy * H) / reach;
+      return 0.7 * distance + 0.3 * Math.random();
+    });
+    ready = false;
+    sources = [];
+    palettes = [];
+    quantized = new Map();
+    const size = `${W}x${H}`;
+    const loaded = await loadImage();
+    if (size !== `${W}x${H}`) return; // resized again while the image was loading
+    image = loaded;
+    ready = true;
+    draw();
+  }
+
+  setPlaying(button, playing);
+  button.addEventListener('click', () => {
+    playing = !playing;
+    setPlaying(button, playing);
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => {
+    onscreen = entry.isIntersecting;
+    sync();
+  }).observe(hero);
+
+  // Match the canvas bitmap to its size in device pixels, so cells stay sharp on retina screens.
+  const resizer = new ResizeObserver(([entry]) => {
+    const box = entry.devicePixelContentBoxSize?.[0];
+    canvas.width = box ? box.inlineSize : Math.round(entry.contentRect.width * devicePixelRatio);
+    canvas.height = box ? box.blockSize : Math.round(entry.contentRect.height * devicePixelRatio);
+    reset();
+  });
+  try {
+    resizer.observe(canvas, { box: 'device-pixel-content-box' });
+  } catch {
+    resizer.observe(canvas); // Safari has no device-pixel-content-box
+  }
+</script>

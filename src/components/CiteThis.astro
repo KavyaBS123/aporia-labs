@@ -1,0 +1,77 @@
+---
+// "Cite this note": a BibTeX entry built from the post's frontmatter, with a copy button.
+// Place <CiteThis /> anywhere in a post; it takes no props.
+import { site } from '../config';
+
+const post = Astro.locals.post;
+if (!post) throw new Error('<CiteThis /> can only be used inside a post.');
+
+const year = post.date.getUTCFullYear();
+const month = post.date.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toLowerCase();
+const key = `aporia${year}${post.id.split(/[^a-z0-9]/i)[0].toLowerCase()}`;
+
+const bibtex = `@misc{${key},
+  author       = {${site.author}},
+  title        = {${post.title}},
+  year         = {${year}},
+  month        = ${month},
+  howpublished = {${site.title}},
+  url          = {${post.url}}
+}`;
+---
+
+<section class="cite-this">
+  <div class="bar meta">
+    <span>Cite this note</span>
+    <button type="button">Copy</button>
+  </div>
+  <pre><code>{bibtex}</code></pre>
+</section>
+
+<style>
+  .cite-this {
+    clear: both;
+    margin-block: 2.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem 0.5rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  button {
+    min-width: 4.5rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+
+  /* The copy button needs scripts. */
+  :global(html:not(.js)) button {
+    display: none;
+  }
+
+  .cite-this pre {
+    margin: 0;
+    border: 0;
+  }
+</style>
+
+<script>
+  for (const block of document.querySelectorAll('.cite-this')) {
+    const button = block.querySelector('button')!;
+    button.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(block.querySelector('pre')!.textContent ?? '');
+      button.textContent = 'Copied';
+      setTimeout(() => (button.textContent = 'Copy'), 2000);
+    });
+  }
+</script>

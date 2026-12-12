@@ -1,0 +1,69 @@
+---
+import { site } from '../config';
+import { withBase } from '../lib/url';
+
+interface Props {
+  /** Float the navigation over the top of the page (the home page hero) instead of sitting above it. */
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+---
+
+<header class:list={['site-header meta', { overlay }]}>
+  <a class="wordmark" href={withBase('/')}>{site.title}</a>
+  <nav aria-label="Site">
+    <a href={withBase('/notes/')}>Notes</a>
+    <a href={withBase('/#about')}>About</a>
+    <a href={withBase('/rss.xml')}>RSS</a>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem var(--gutter);
+  }
+
+  nav {
+    display: flex;
+    gap: 1.25rem;
+    margin-left: auto;
+  }
+
+  /* Over the hero: no wordmark (the hero has it), and links on solid chips so they stay readable. */
+  .overlay {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+  }
+
+  .overlay .wordmark {
+    display: none;
+  }
+
+  .overlay nav {
+    gap: 0.5rem;
+  }
+
+  .overlay nav a {
+    padding: 0.3rem 0.8rem;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  a {
+    padding-block: 0.25rem;
+    text-decoration: none;
+  }
+
+  .wordmark {
+    color: var(--text);
+    font-family: var(--wordmark);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+</style>

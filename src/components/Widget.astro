@@ -1,0 +1,48 @@
+---
+// Wrapper for interactive demos. The demo goes inside the tag; a static stand-in
+// (an image, a table, a sentence) goes in the "fallback" slot and is what readers
+// see when scripts are off. The fallback is required.
+//
+//   <Widget caption="Drag the slider.">
+//     <MyDemo />
+//     <img slot="fallback" src="/my-demo.png" alt="..." width="800" height="450" />
+//   </Widget>
+interface Props {
+  caption?: string;
+  /** Break out wider than the reading column. */
+  wide?: boolean;
+}
+
+if (!Astro.slots.has('fallback')) {
+  throw new Error('<Widget> needs a static fallback: add an element with slot="fallback".');
+}
+
+const { caption, wide = false } = Astro.props;
+---
+
+<figure class:list={['widget', { wide }]}>
+  <div class="live"><slot /></div>
+  <div class="fallback"><slot name="fallback" /></div>
+  {caption && <figcaption class="meta">{caption}</figcaption>}
+</figure>
+
+<style>
+  .widget {
+    clear: both;
+    margin-block: 2.25rem;
+  }
+
+  /* The `js` class is set on <html> by an inline script in layouts/Base.astro. */
+  .live,
+  :global(html.js) .fallback {
+    display: none;
+  }
+
+  :global(html.js) .live {
+    display: block;
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+  }
+</style>

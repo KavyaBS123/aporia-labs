@@ -1,0 +1,64 @@
+---
+title: Agent memory as a folder of Markdown files
+date: 2026-12-12
+description: 'What I built in opensomem, an open implementation of the SoMem paper, and why the model never gets to write to memory directly.'
+tags: [agents, memory, llm]
+references:
+  - id: somem2026
+    text: 'Fu, Qi, et al. (2026). Can LLM Agents Organize Their Own Memory? arXiv:2611.11929.'
+    url: https://arxiv.org/abs/2611.11929
+---
+
+[opensomem](https://github.com/KavyaBS123/somemo) is my open-source implementation of SoMem, the method from *Can LLM Agents Organize Their Own Memory?* by Fu, Qi et al. <Cite id="somem2026" /> The method is theirs, and this is not the official code. I wrote mine from the paper.
+
+The idea is that an agent's memory is a folder of linked Markdown files. You can open it, read it, and hand it to a different model.
+
+## The model organizes, the code enforces
+
+The work is split in two:
+
+- **The LLM decides meaning.** What to record, how to group it, and when to revise or merge.
+- **Plain code protects the rules.** Original conversations are never lost, and every statement links back to its evidence.
+
+A paragraph in a file like `topics/events.md` looks like this:
+
+```markdown
+The reading group meets on March 18[^e1] at the Community Center. ^0caf5cdf
+
+[^e1]: Time: 2026-03-18; Sources: D1:1, D2:1
+```
+
+The ID at the end is stable, so other files can link to this exact paragraph. The footnote says when the fact holds and which messages it came from.
+
+## Every edit is a proposal
+
+The writer agent only has read-only tools. To change memory, it returns a list of edits, and the runtime takes over:
+
+1. Apply the edits to a staged copy.
+2. Assign missing IDs and repair links broken by a move or merge.
+3. Run the validator, which checks sources, links, times, and paths.
+4. If it passes, swap the new version in. If it fails, discard the copy and send the errors back for another try.
+
+A bad edit never touches the live memory.
+
+## Views cost no LLM calls
+
+The timeline, the link graph, and the list of recent facts are all computed from the Markdown. They can be rebuilt at any time, and they always match the files.
+
+## Known limits
+
+<Callout type="note" title="Still rough">
+
+- Timeline entries can be fragments when one sentence carries two footnotes.
+- The size of core memory is an estimate, because there is no tokenizer dependency.
+- Only one process can write to a workspace at a time.
+
+</Callout>
+
+## Try it
+
+```bash
+pip install opensomem
+```
+
+It needs Python 3.11 or newer and has no runtime dependencies. The [project site](https://kavyabs123.github.io/somemo/) walks through an example step by step.

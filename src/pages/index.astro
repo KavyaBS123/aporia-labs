@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Socials from '../components/Socials.astro';
+import { Content as About, frontmatter as about } from '../content/about.md';
+---
+
+<Base overlayHeader>
+  <Hero />
+
+  <section id="about" class="column">
+    <h2 class="label meta">About</h2>
+    {about.photo && <img class="photo" src={about.photo} alt="" width="88" height="88" loading="lazy" />}
+    <div class="prose">
+      <About />
+    </div>
+    <Socials />
+  </section>
+</Base>
+
+<style>
+  section {
+    padding-top: clamp(3.5rem, 8vw, 5.5rem);
+  }
+
+  .label {
+    margin: 0 0 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .photo {
+    width: 5.5rem;
+    height: 5.5rem;
+    margin-bottom: 1.25rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+</style>
