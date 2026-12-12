@@ -2,6 +2,7 @@
 title: Agent memory as a folder of Markdown files
 date: 2026-12-12
 description: 'What I built in opensomem, an open implementation of the SoMem paper, and why the model never gets to write to memory directly.'
+cover: ./opensomem-cover.png
 tags: [agents, memory, llm]
 references:
   - id: somem2026
@@ -9,7 +10,9 @@ references:
     url: https://arxiv.org/abs/2611.11929
 ---
 
-[opensomem](https://github.com/KavyaBS123/somemo) is my open-source implementation of SoMem, the method from *Can LLM Agents Organize Their Own Memory?* by Fu, Qi et al. <Cite id="somem2026" /> The method is theirs, and this is not the official code. I wrote mine from the paper.
+[opensomem](https://kavyabs123.github.io/somemo/) is my open-source implementation of SoMem, the method from *Can LLM Agents Organize Their Own Memory?* by Fu, Qi et al. <Cite id="somem2026" /> The method is theirs, and this is not the official code. I wrote mine from the paper.
+
+This note is the short version. I write more about it on the [opensomem website](https://kavyabs123.github.io/somemo/).
 
 The idea is that an agent's memory is a folder of linked Markdown files. You can open it, read it, and hand it to a different model.
 
@@ -61,4 +64,15 @@ The timeline, the link graph, and the list of recent facts are all computed from
 pip install opensomem
 ```
 
-It needs Python 3.11 or newer and has no runtime dependencies. The [project site](https://kavyabs123.github.io/somemo/) walks through an example step by step.
+It needs Python 3.11 or newer and has no runtime dependencies.
+
+## Read more
+
+The [opensomem website](https://kavyabs123.github.io/somemo/) goes deeper:
+
+- [Architecture](https://kavyabs123.github.io/somemo/architecture.html): the parts, and how every edit is checked.
+- [Example](https://kavyabs123.github.io/somemo/example.html): two sessions and a question, with the actual files at each step.
+- [Playground](https://kavyabs123.github.io/somemo/playground.html): chat and watch the memory build in your browser.
+- [Install](https://kavyabs123.github.io/somemo/install.html): set it up and build your first memory.
+
+The code is on [GitHub](https://github.com/KavyaBS123/somemo).
